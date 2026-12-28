@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+
+{% block title %}{{ app.title }} v{{ app.version }} APK Download — {{ site_name }}{% endblock %}
+{% block meta_description %}{{ app.short_description or app.description or ("Download " ~ app.title ~ " APK v" ~ app.version ~ " for Android on " ~ site_name ~ ".") }}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_title %}{{ app.title }} v{{ app.version }} APK — {{ site_name }}{% endblock %}
+{% block og_description %}{{ app.short_description or app.description or ("Download " ~ app.title ~ " APK for Android " ~ app.android_min ~ ".") }}{% endblock %}
+{% block og_image_meta %}
+{% if app.banner_url or app.icon_url %}
+<meta property="og:image" content="{{ app.banner_url or app.icon_url }}" />
+{% endif %}
+{% endblock %}
+
+{% block head_extra %}
+<script type="application/ld+json">
+{{ {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": app.title,
+  "operatingSystem": "ANDROID",
+  "applicationCategory": "GameApplication" if app.category == "Games" else "MobileApplication",
+  "softwareVersion": app.version,
+  "fileSize": app.file_size_formatted,
+  "description": app.short_description or app.description,
+  "image": app.icon_url,
+  "url": site_url ~ "/apps/" ~ app.slug,
+  "author": {
+    "@type": "Organization",
+    "name": app.developer
+  },
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "ratingValue": app.rating,
+    "ratingCount": app.download_count if app.download_count > 0 else 1
+  },
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}|tojson }}
+</script>
+{% endblock %}
+
+{% block topbar_search %}
+<div class="search-wrap">
+  <span class="search-icon" aria-hidden="true">🔍</span>
+  <input
+    id="detail-search"
+    type="search"
+    class="search-input"
+    placeholder="Search apps &amp; games..."
+    onkeydown="if(event.key==='Enter'){ window.location.href='/?q=' + encodeURIComponent(this.value); }"
+  />
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="container detail-page" data-app-id="{{ app.id }}">
+  <div class="breadcrumb">
+    <a href="/">← Back to Store</a>
+    <span>/</span>
+    <span>{{ app.category }}</span>
+  </div>
+
+  {% if app.banner_url %}
+  <div class="detail-banner">
+    <img src="{{ app.banner_url }}" alt="{{ app.title }} banner" />
+  </div>
+  {% endif %}
+
+  <section class="detail-hero card">
+    <div class="detail-hero-left">
+      <img class="detail-icon" src="{{ app.icon_url }}" alt="{{ app.title }} icon" />
+      <div class="detail-meta">
+        <div class="detail-title-row">
+          <h1>{{ app.title }}</h1>
+          {% if app.featured %}
+          <span class="badge badge-featured">Featured</span>
+          {% endif %}
+        </div>
+        <p class="detail-developer">{{ app.developer }}</p>
+        <p class="detail-package">{{ app.package_name }}</p>
+
+        <div class="detail-stats">
+          <div class="stat-item">
+            <span class="stat-value">★ {{ "%.1f"|format(app.rating) }}</span>
+            <span class="stat-label">Rating</span>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat-item">
+            <span class="stat-value" id="download-count-text">{{ app.download_count_formatted }}</span>
+            <span class="stat-label">Downloads</span>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat-item">
+            <span class="stat-value">{{ app.file_size_formatted }}</span>
+            <span class="stat-label">APK Size</span>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat-item">
+            <span class="stat-value">v{{ app.version }}</span>
+            <span class="stat-label">Android {{ app.android_min }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-hero-actions">
+      <a
+        href="/api/apps/{{ app.id }}/download"
+        id="download-apk-btn"
+        class="btn btn-primary btn-lg"
+      >
+        ⬇ Download APK ({{ app.file_size_formatted }})
+      </a>
+      <button type="button" id="install-help-btn" class="btn btn-outline btn-sm">
+        How to Install APK on Android
+      </button>
+      {% if is_admin %}
+      <div class="inline-admin-bar">
+        <a href="/admin?edit={{ app.id }}" class="btn btn-outline btn-sm" style="flex:1">Edit App</a>
+        <button type="button" id="detail-delete-btn" class="btn btn-danger btn-sm" style="flex:1">Delete App</button>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if app.video_type != 'none' or app.screenshots %}
+  <section class="detail-section card">
+    <h2>Media &amp; Previews</h2>
+    <div class="media-gallery">
+      {% if app.video_type == 'upload' and app.video_src %}
+      <div class="media-video-card">
+        <video controls preload="metadata" class="promo-video">
+          <source src="{{ app.video_src }}" />
+          Your browser does not support HTML5 video playback.
+        </video>
+      </div>
+      {% elif app.video_type == 'embed' and app.video_src %}
+      <div class="media-video-card">
+        <iframe
+          class="promo-embed"
+          src="{{ app.video_src }}"
+          title="{{ app.title }} promo video"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+        ></iframe>
+      </div>
+      {% endif %}
+
+      {% if app.screenshots %}
+      <div class="screenshot-strip" id="screenshot-strip">
+        {% for shot in app.screenshots %}
+        <button type="button" class="screenshot-thumb" data-src="{{ shot.url }}" aria-label="View screenshot {{ loop.index }}">
+          <img src="{{ shot.url }}" alt="{{ app.title }} screenshot {{ loop.index }}" loading="lazy" />
+        </button>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="detail-columns">
+    <section class="detail-section card">
+      <h2>About this {{ "game" if app.category == "Games" else "app" }}</h2>
+      {% if app.short_description %}
+      <p class="lead-text">{{ app.short_description }}</p>
+      {% endif %}
+      <p class="body-text">{{ app.description or "No detailed description provided." }}</p>
+    </section>
+
+    <section class="detail-section card">
+      <h2>What's New (v{{ app.version }})</h2>
+      <pre class="changelog-text">{{ app.changelog or "Initial release." }}</pre>
+      <div class="tech-specs">
+        <div><strong>Category:</strong> {{ app.category }}</div>
+        <div><strong>Package:</strong> <code>{{ app.package_name }}</code></div>
+        <div><strong>Requires Android:</strong> {{ app.android_min }}</div>
+        <div><strong>File Name:</strong> <code>{{ app.apk_filename or (app.slug ~ ".apk") }}</code></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Lightbox Modal -->
+<div class="modal hidden" id="lightbox-modal" role="dialog" aria-modal="true" aria-label="Screenshot preview">
+  <div class="modal-backdrop" id="lightbox-backdrop"></div>
+  <div class="modal-content modal-image">
+    <button type="button" class="modal-close" id="lightbox-close" aria-label="Close preview">✕</button>
+    <img id="lightbox-img" src="" alt="Screenshot preview" />
+  </div>
+</div>
+
+<!-- Android APK Install Guide Modal -->
+<div class="modal hidden" id="install-modal" role="dialog" aria-modal="true" aria-label="How to install APK">
+  <div class="modal-backdrop" id="install-backdrop"></div>
+  <div class="modal-content modal-card">
+    <button type="button" class="modal-close" id="install-close" aria-label="Close guide">✕</button>
+    <h3>How to Install an APK on Android</h3>
+    <p class="muted">Your browser downloads the <code>.apk</code> file directly rather than launching Google Play.</p>
+    <ol class="install-steps">
+      <li><strong>Download complete:</strong> Tap the downloaded <code>.apk</code> file in your browser's Downloads bar or open your device's <strong>Files</strong> app → <strong>Downloads</strong>.</li>
+      <li><strong>Allow browser installs:</strong> If prompted, tap <strong>Settings</strong> → toggle <strong>Allow from this source</strong> for your browser or Files app.</li>
+      <li><strong>Install &amp; launch:</strong> Tap <strong>Install</strong>, wait a few seconds for Android package verification, then tap <strong>Open</strong>.</li>
+    </ol>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-primary" id="install-ok-btn">Got it</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/detail.js') }}"></script>
+{% endblock %}
