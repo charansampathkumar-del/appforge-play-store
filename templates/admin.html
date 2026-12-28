@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block title %}Creator Portal — {{ site_name }}{% endblock %}
+{% block head_extra %}
+<meta name="robots" content="noindex, nofollow" />
+{% endblock %}
+
+{% block topbar_search %}
+<div class="topbar-subtitle">Creator &amp; Admin Publishing Portal</div>
+{% endblock %}
+
+{% block content %}
+<div class="container admin-page">
+  <!-- Login Gate -->
+  <section id="admin-login-panel" class="card auth-card {% if is_admin %}hidden{% endif %}">
+    <h1>Creator Portal Sign In</h1>
+    <p class="muted">Enter your admin passcode to publish, edit, or remove APK listings.</p>
+    <form id="admin-login-form" class="form-stack">
+      <div class="form-group">
+        <label for="admin-passcode">Admin Passcode</label>
+        <input id="admin-passcode" type="password" class="form-control" placeholder="Enter passcode" required />
+      </div>
+      <div id="login-error" class="alert alert-error hidden"></div>
+      <button type="submit" class="btn btn-primary">Unlock Creator Portal</button>
+    </form>
+  </section>
+
+  <!-- Dashboard -->
+  <section id="admin-dashboard" class="{% if not is_admin %}hidden{% endif %}">
+    <div class="admin-header">
+      <div>
+        <h1>Published Apps &amp; Games</h1>
+        <p class="muted">Upload new Android APKs, screenshots, and promo videos or manage existing listings.</p>
+      </div>
+      <div class="admin-header-actions">
+        <button type="button" id="new-app-btn" class="btn btn-primary">+ Publish New App</button>
+        <button type="button" id="logout-btn" class="btn btn-outline">Sign Out</button>
+      </div>
+    </div>
+
+    <div id="admin-toast" class="alert hidden"></div>
+
+    <div class="card storage-meter-card" id="storage-meter-card">
+      <div class="storage-meter-header">
+        <span><strong>Self-Hosted Storage (APKs, Icons &amp; Videos)</strong></span>
+        <span id="storage-usage-text" class="muted">Calculating...</span>
+      </div>
+      <div class="storage-bar-track">
+        <div class="storage-bar-fill" id="storage-bar-fill" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <!-- Create / Edit Form -->
+    <section id="app-form-card" class="card form-card hidden">
+      <div class="form-card-header">
+        <h2 id="form-title">Publish New App</h2>
+        <button type="button" id="cancel-form-btn" class="btn btn-outline btn-sm">Cancel</button>
+      </div>
+
+      <form id="app-form" class="admin-form" enctype="multipart/form-data">
+        <input type="hidden" id="edit-app-id" value="" />
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="f-title">App / Game Title *</label>
+            <input id="f-title" name="title" type="text" class="form-control" required placeholder="e.g., Pixel Quest" />
+          </div>
+
+          <div class="form-group">
+            <label for="f-developer">Developer Name *</label>
+            <input id="f-developer" name="developer" type="text" class="form-control" required placeholder="e.g., IndieForge Studio" />
+          </div>
+
+          <div class="form-group">
+            <label for="f-package">Package Name *</label>
+            <input id="f-package" name="package_name" type="text" class="form-control" required placeholder="com.example.myapp" />
+          </div>
+
+          <div class="form-group">
+            <label for="f-category">Category *</label>
+            <select id="f-category" name="category" class="form-control" required>
+              {% for cat in categories %}
+              <option value="{{ cat }}">{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="f-version">Version String *</label>
+            <input id="f-version" name="version" type="text" class="form-control" required placeholder="1.0.0" />
+          </div>
+
+          <div class="form-group">
+            <label for="f-android">Min Android Version</label>
+            <input id="f-android" name="android_min" type="text" class="form-control" value="8.0+" placeholder="8.0+" />
+          </div>
+
+          <div class="form-group">
+            <label for="f-rating">Rating (1.0 – 5.0)</label>
+            <input id="f-rating" name="rating" type="number" step="0.1" min="1" max="5" class="form-control" value="4.5" />
+          </div>
+
+          <div class="form-group checkbox-group">
+            <label class="checkbox-label">
+              <input id="f-featured" name="featured" type="checkbox" />
+              <span>Feature on Storefront Spotlight</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="f-short-desc">Short Tagline</label>
+          <input id="f-short-desc" name="short_description" type="text" class="form-control" placeholder="One-line summary shown on cards" />
+        </div>
+
+        <div class="form-group">
+          <label for="f-desc">Full Description</label>
+          <textarea id="f-desc" name="description" rows="4" class="form-control" placeholder="Detailed description of features..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="f-changelog">Changelog (What's New)</label>
+          <textarea id="f-changelog" name="changelog" rows="3" class="form-control" placeholder="• Initial release"></textarea>
+        </div>
+
+        <hr class="form-divider" />
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="f-apk">APK File (.apk) <span id="apk-req-badge">*</span></label>
+            <input id="f-apk" name="apk" type="file" accept=".apk" class="form-control" />
+            <small class="help-text" id="apk-current-info">Max 200 MB. File size is calculated automatically.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="f-icon">App Icon (.png, .jpg, .webp) <span id="icon-req-badge">*</span></label>
+            <input id="f-icon" name="icon" type="file" accept=".png,.jpg,.jpeg,.webp,.svg" class="form-control" />
+            <small class="help-text" id="icon-current-info">Square icon recommended (512×512).</small>
+          </div>
+
+          <div class="form-group">
+            <label for="f-banner">Feature Banner (optional)</label>
+            <input id="f-banner" name="banner" type="file" accept=".png,.jpg,.jpeg,.webp,.svg" class="form-control" />
+            <small class="help-text">16:9 or wide graphic for the detail page header.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="f-screenshots">Screenshots (multiple allowed)</label>
+            <input id="f-screenshots" name="screenshots" type="file" accept=".png,.jpg,.jpeg,.webp,.svg" multiple class="form-control" />
+            <small class="help-text">Select one or more screenshots (.png, .jpg, .webp).</small>
+          </div>
+        </div>
+
+        <div id="existing-screenshots-wrap" class="hidden">
+          <label>Existing Screenshots (click × to mark for removal)</label>
+          <div id="existing-screenshots-list" class="existing-shots-grid"></div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="f-video-file">Promo Video Upload (.mp4, .webm)</label>
+            <input id="f-video-file" name="video_file" type="file" accept=".mp4,.webm" class="form-control" />
+            <small class="help-text">Max 100 MB.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="f-video-embed">Or Video Embed URL (YouTube / Vimeo)</label>
+            <input id="f-video-embed" name="video_embed_url" type="url" class="form-control" placeholder="https://www.youtube.com/watch?v=..." />
+          </div>
+        </div>
+
+        <div id="form-error" class="alert alert-error hidden"></div>
+
+        <div class="form-actions">
+          <button type="submit" id="submit-app-btn" class="btn btn-primary">Save &amp; Publish</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Listings Table -->
+    <div class="card table-card">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>App</th>
+            <th>Category</th>
+            <th>Version</th>
+            <th>APK Size</th>
+            <th>Downloads</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="admin-apps-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}
