@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}{{ site_name }} — Discover Android Apps & Games{% endblock %}
+{% block og_title %}{{ site_name }} — Discover Android Apps & Games{% endblock %}
+
+{% block head_extra %}
+<script type="application/ld+json">
+{{ {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": site_name,
+  "url": site_url ~ "/",
+  "potentialAction": {
+    "@type": "SearchAction",
+    "target": site_url ~ "/?q={search_term_string}",
+    "query-input": "required name=search_term_string"
+  }
+}|tojson }}
+</script>
+{% endblock %}
+
+{% block content %}
+<section class="container store-controls">
+  <div class="category-pills" id="category-pills" role="tablist" aria-label="App categories">
+    <button class="pill active" data-category="All" type="button">All</button>
+    {% for cat in categories %}
+    <button class="pill" data-category="{{ cat }}" type="button">{{ cat }}</button>
+    {% endfor %}
+  </div>
+
+  <div class="sort-wrap">
+    <label for="sort-select" class="sort-label">Sort by</label>
+    <select id="sort-select" class="sort-select">
+      <option value="featured">Featured</option>
+      <option value="newest">Newest</option>
+      <option value="downloads">Most Downloaded</option>
+    </select>
+  </div>
+</section>
+
+<section class="container" id="featured-section">
+  <div class="section-header">
+    <h2>Featured Spotlight</h2>
+  </div>
+  <div class="featured-grid" id="featured-grid"></div>
+</section>
+
+<section class="container">
+  <div class="section-header">
+    <h2 id="catalog-heading">All Apps &amp; Games</h2>
+    <span class="result-count" id="result-count"></span>
+  </div>
+  <div class="app-grid" id="app-grid"></div>
+  <div class="empty-state hidden" id="empty-state">
+    <p>No apps or games matched your filters.</p>
+    <button type="button" class="btn btn-primary" id="reset-filters-btn">Reset Filters</button>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/store.js') }}"></script>
+{% endblock %}
